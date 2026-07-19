@@ -129,9 +129,16 @@ void nvshaders::Tonemapper::runCompute(VkCommandBuffer                 cmd,
 {
   NVVK_DBG_SCOPE(cmd);  // <-- Helps to debug in NSight
 
+  static bool firstRun = true;
+
   // Push constant
   shaderio::TonemapperData tonemapperData = tonemapper;
-  tonemapperData.autoExposureSpeed *= float(m_timer.getSeconds());
+  float dt = float(m_timer.getSeconds());
+  if (firstRun || dt <= 0.0001f || tonemapper.autoExposureSpeed >= 99.0f) {
+      tonemapperData.autoExposureSpeed = 100.0f;
+  } else {
+      tonemapperData.autoExposureSpeed *= dt;
+  }
   tonemapperData.inputMatrix =
       shaderio::getColorCorrectionMatrix(tonemapperData.exposure, tonemapper.temperature, tonemapper.tint);
   vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(shaderio::TonemapperData), &tonemapperData);
@@ -149,7 +156,6 @@ void nvshaders::Tonemapper::runCompute(VkCommandBuffer                 cmd,
   // Run auto-exposure histogram/exposure if enabled
   if(tonemapper.isActive && tonemapper.autoExposure)
   {
-    static bool firstRun = true;
     if(firstRun)
     {
       clearHistogram(cmd);
