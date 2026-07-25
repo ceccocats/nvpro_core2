@@ -146,7 +146,7 @@ private:
   void addSettingsHandler();
 
   // draw v-sync toggle
-  void drawVsyncCheckbox(void);
+  bool drawVsyncCheckbox(void);
 
   Application*              m_app{nullptr};
   nvutils::ProfilerManager* m_profiler = nullptr;

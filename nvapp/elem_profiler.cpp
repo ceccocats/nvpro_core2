@@ -266,8 +266,11 @@ void ElementProfiler::displayTableNode(const EntryNode& node, bool detailed, uin
   }
 }
 
-void ElementProfiler::drawVsyncCheckbox()
+bool ElementProfiler::drawVsyncCheckbox()
 {
+  if(!m_app)
+    return false;
+
   bool       vsync   = m_app->isVsync();
   const bool showRed = vsync;
 
@@ -284,15 +287,17 @@ void ElementProfiler::drawVsyncCheckbox()
 
   if(changed)
     m_app->setVsync(vsync);
+
+  return true;
 }
 
 void ElementProfiler::renderTable(View& view)
 {
   bool copy = false;
 
-  drawVsyncCheckbox();
+  if(drawVsyncCheckbox())
+    ImGui::SameLine();
 
-  ImGui::SameLine();
   ImGui::Checkbox("detailed", &view.state->table.detailed);
 
   // Copy content
@@ -375,9 +380,9 @@ void ElementProfiler::renderPieChart(View& view)
   const float legendWidth = 170.0f;  // Estimate the width needed for the legend
   const float chartWidth  = (ImGui::GetContentRegionAvail().x - legendWidth) / (gridMode ? 2.0f : 1.0f) - 5.0f;
 
-  drawVsyncCheckbox();
+  if(drawVsyncCheckbox())
+    ImGui::SameLine();
 
-  ImGui::SameLine();
   ImGui::Checkbox("CPU total", &view.state->pieChart.cpuTotal);
   if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
     ImGui::SetTooltip("Use CPU frame time as total time, otherwise use sum of GPU timers.");
@@ -443,8 +448,6 @@ void ElementProfiler::renderPieChartNode(const EntryNode& node, int level, int n
   // can see the wedges clearly.
   const double myRadius = numLevels == 1 ? plotRadius : plotRadius * (1.0 - (0.5 * level) / (numLevels - 1));
 
-  // Since ImPlot always draws text at half radius -- which gets covered up if
-  // there are multiple levels -- only draw timers if this is the bottom level.
   const char* text = (level + 1 == numLevels ? "%.2f" : "");
   ImPlot::PlotPieChart(labels.data(), data.data(), static_cast<int>(data.size()), 0.5, 0.5, myRadius, text, angle0);
 
@@ -465,9 +468,9 @@ void ElementProfiler::renderBarChart(View& view)
   const bool  gridMode = ImGui::GetContentRegionAvail().x >= 600 && m_frameNodes.size() > 1;
   const float width    = ImGui::GetContentRegionAvail().x / (gridMode ? 2.0f : 1.0f) - 5.0f;
 
-  drawVsyncCheckbox();
+  if(drawVsyncCheckbox())
+    ImGui::SameLine();
 
-  ImGui::SameLine();
   ImGui::CheckboxFlags("Stacked", (unsigned int*)&view.state->barChart.stacked, ImPlotBarGroupsFlags_Stacked);
 
   for(size_t n = 0; n < m_frameNodes.size(); ++n)
@@ -531,8 +534,8 @@ void ElementProfiler::renderLineChart(View& view)
   const bool  gridMode = ImGui::GetContentRegionAvail().x >= 600 && m_frameNodes.size() > 1;
   const float width    = ImGui::GetContentRegionAvail().x / (gridMode ? 2.0f : 1.0f) - 5.0f;
 
-  drawVsyncCheckbox();
-  ImGui::SameLine();
+  if(drawVsyncCheckbox())
+    ImGui::SameLine();
   ImGui::Checkbox("CPU line", &view.state->lineChart.cpuLine);
   ImGui::SameLine();
   ImGui::Checkbox("GPU lines", &view.state->lineChart.gpuLines);
