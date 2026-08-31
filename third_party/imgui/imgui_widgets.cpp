@@ -1307,8 +1307,9 @@ bool ImGui::Checkbox(const char* label, bool* v)
         }
         else if (*v)
         {
-            const float pad = ImMax(1.0f, IM_TRUNC(square_sz / 6.0f));
-            RenderCheckMark(window->DrawList, check_bb.Min + ImVec2(pad, pad), check_col, square_sz - pad * 2.0f);
+            const float pad = 5.0f;
+            window->DrawList->AddRectFilled(
+              check_bb.Min + ImVec2(pad, pad), check_bb.Max - ImVec2(pad, pad), check_col, style.FrameRounding);
         }
     }
     const ImVec2 label_pos = ImVec2(check_bb.Max.x + style.ItemInnerSpacing.x, check_bb.Min.y + style.FramePadding.y);
@@ -10997,19 +10998,26 @@ void ImGui::TabItemBackground(ImDrawList* draw_list, const ImRect& bb, ImGuiTabI
     IM_ASSERT(width > 0.0f);
     const float rounding = ImMax(0.0f, ImMin((flags & ImGuiTabItemFlags_Button) ? g.Style.FrameRounding : g.Style.TabRounding, width * 0.5f - 1.0f));
     const float y1 = bb.Min.y + 1.0f;
-    const float y2 = bb.Max.y - g.Style.TabBarBorderSize;
+
+    const bool is_selected = (col == GetColorU32(ImGuiCol_TabSelected) || col == GetColorU32(ImGuiCol_TabDimmedSelected));
+    const ImU32 fill_col = is_selected ? GetColorU32(ImGuiCol_WindowBg) : col;
+
+    // Selected tab extends all the way down to cover the baseline separator so it seamlessly connects with body
+    const float y2 = is_selected ? bb.Max.y : (bb.Max.y - g.Style.TabBarBorderSize);
+
     draw_list->PathLineTo(ImVec2(bb.Min.x, y2));
     draw_list->PathArcToFast(ImVec2(bb.Min.x + rounding, y1 + rounding), rounding, 6, 9);
     draw_list->PathArcToFast(ImVec2(bb.Max.x - rounding, y1 + rounding), rounding, 9, 12);
     draw_list->PathLineTo(ImVec2(bb.Max.x, y2));
-    draw_list->PathFillConvex(col);
+    draw_list->PathFillConvex(fill_col);
     if (g.Style.TabBorderSize > 0.0f)
     {
+        const ImU32 border_col = GetColorU32(ImGuiCol_Border);
         draw_list->PathLineTo(ImVec2(bb.Min.x + 0.5f, y2));
         draw_list->PathArcToFast(ImVec2(bb.Min.x + rounding + 0.5f, y1 + rounding + 0.5f), rounding, 6, 9);
         draw_list->PathArcToFast(ImVec2(bb.Max.x - rounding - 0.5f, y1 + rounding + 0.5f), rounding, 9, 12);
         draw_list->PathLineTo(ImVec2(bb.Max.x - 0.5f, y2));
-        draw_list->PathStroke(GetColorU32(ImGuiCol_Border), g.Style.TabBorderSize);
+        draw_list->PathStroke(border_col, g.Style.TabBorderSize);
     }
 }
 
