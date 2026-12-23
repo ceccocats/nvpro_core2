@@ -134,6 +134,10 @@ endif()
 foreach(_LIBRARY IN ITEMS nvimageformats nvutils nvapp nvgui nvgpu_monitor nvvk nvgl nvshaders_host nvaftermath nvslang nvvkglsl nvvkgltf nvnsight)
   option(NVPRO2_ENABLE_${_LIBRARY} "Enable ${_LIBRARY}" ${NVPRO2_ENABLE_DEFAULT})
   
+  if(_LIBRARY MATCHES "^(nvapp|nvgl)$" AND NOT NVPRO2_WINDOW_BACKEND STREQUAL "GLFW")
+    continue()  # Written against the GLFW API
+  endif()
+
   if(NVPRO2_ENABLE_${_LIBRARY})
     add_subdirectory(${_LIBRARY})
 

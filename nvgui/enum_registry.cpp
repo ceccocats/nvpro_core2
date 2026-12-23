@@ -17,10 +17,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#define GLFW_INCLUDE_NONE
 #include "nvgui/enum_registry.hpp"
-#include <backends/imgui_impl_glfw.h>
-#include <GLFW/glfw3.h>
 #include <math.h>
 
 

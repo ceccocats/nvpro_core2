@@ -17,8 +17,16 @@ if(NOT TARGET dxh)
   set_property(TARGET dxh PROPERTY FOLDER "ThirdParty")
 endif()
 
+# Window library the ImGui platform backend is built for. With SDL3 GLFW is not built at all: the
+# parent project provides the SDL3::SDL3-static target, and nvapp and nvgl (GLFW only) are disabled.
+set(NVPRO2_WINDOW_BACKEND "GLFW" CACHE STRING "Window library: GLFW or SDL3")
+set_property(CACHE NVPRO2_WINDOW_BACKEND PROPERTY STRINGS GLFW SDL3)
+if(NOT NVPRO2_WINDOW_BACKEND MATCHES "^(GLFW|SDL3)$")
+  message(FATAL_ERROR "NVPRO2_WINDOW_BACKEND must be GLFW or SDL3, not '${NVPRO2_WINDOW_BACKEND}'")
+endif()
+
 # GLFW
-if(NOT TARGET glfw)
+if(NVPRO2_WINDOW_BACKEND STREQUAL "GLFW" AND NOT TARGET glfw)
   set(GLFW_USE_HYBRID_HPG ON)
   set(GLFW_VULKAN_STATIC OFF)
   set(GLFW_BUILD_DOCS OFF)
@@ -95,9 +103,7 @@ if(NOT TARGET imgui)
       "${IMGUI_DIR}/imstb_rectpack.h"
       "${IMGUI_DIR}/imstb_textedit.h"
       "${IMGUI_DIR}/imstb_truetype.h"
-      # For GLFW, Vulkan, and Volk:
-      "${IMGUI_DIR}/backends/imgui_impl_glfw.h"
-      "${IMGUI_DIR}/backends/imgui_impl_glfw.cpp"
+      # For Vulkan and Volk:
       "${IMGUI_DIR}/backends/imgui_impl_vulkan.h"
       "${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp"
       "${IMGUI_DIR}/backends/imgui_impl_opengl3_loader.h"
@@ -105,13 +111,25 @@ if(NOT TARGET imgui)
       "${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp"
   )
 
+  if(NVPRO2_WINDOW_BACKEND STREQUAL "SDL3")
+    list(APPEND IMGUI_FILES "${IMGUI_DIR}/backends/imgui_impl_sdl3.h"
+                            "${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp")
+  else()
+    list(APPEND IMGUI_FILES "${IMGUI_DIR}/backends/imgui_impl_glfw.h"
+                            "${IMGUI_DIR}/backends/imgui_impl_glfw.cpp")
+  endif()
+
   add_library(imgui STATIC ${IMGUI_FILES})
   target_include_directories(imgui PUBLIC 
     ${IMGUI_DIR} # for those, such as implot, including as <imgui.h>
     ${CMAKE_CURRENT_SOURCE_DIR}) # for those including as <imgui/imgui.h>
 
-  # Link against GLFW and Volk
-  target_link_libraries(imgui PUBLIC glfw volk)
+  # Link against the window library and Volk
+  if(NVPRO2_WINDOW_BACKEND STREQUAL "SDL3")
+    target_link_libraries(imgui PUBLIC SDL3::SDL3-static volk)
+  else()
+    target_link_libraries(imgui PUBLIC glfw volk)
+  endif()
   # Mandatory for Imgui to work with Volk
   target_compile_definitions(imgui PUBLIC IMGUI_IMPL_VULKAN_USE_VOLK)
 

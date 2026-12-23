@@ -3,6 +3,9 @@ set(LIB_NAME nvgui)
 
 # Collect all source files in the utils directory
 file(GLOB LIB_SOURCES "*.cpp" "*.h" "*.hpp")
+if(NOT NVPRO2_WINDOW_BACKEND STREQUAL "GLFW")
+  list(FILTER LIB_SOURCES EXCLUDE REGEX "/file_dialog[^/]*$")  # Takes a GLFWwindow*
+endif()
 source_group("Source Files" FILES ${LIB_SOURCES})
 
 # Define the utils library
@@ -16,7 +19,7 @@ target_link_libraries(
   ${LIB_NAME} 
   PUBLIC 
     imgui
-    glfw   # for file_dialog
+    $<$<STREQUAL:${NVPRO2_WINDOW_BACKEND},GLFW>:glfw>   # for file_dialog
     fmt 
     glm
 )
